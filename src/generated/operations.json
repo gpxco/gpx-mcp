@@ -75,274 +75,21 @@
     }
   },
   {
-    "name": "list_devices",
-    "title": "List devices",
-    "description": "List devices\n\nLists the account's tracking devices, filterable by name, serial, status and model. Use it to find a\ndevice id; `include=last_position` adds where each device is now. Each device's page in the GPX app is\nhttps://app.gpx.co/trackers/{id}.",
+    "name": "list_events",
+    "title": "List account events",
+    "description": "List account events\n\nReturns the account's event feed across every device (geofence enters and exits, alarms, shipment\nevents) within a time window, 24 hours by default. Filter by device, geofence, shipment or event\ntype; a geofence's enter and exit history is this feed filtered by `geofence_id`.",
     "method": "GET",
-    "path": "/v1/devices",
+    "path": "/v1/events",
     "readOnly": true,
     "fields": {
       "path": [],
-      "query": [
-        "name",
-        "serial",
-        "status",
-        "model",
-        "include",
-        "sort",
-        "per_page",
-        "page"
-      ],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "Partial match on the device name. Must not be greater than 255 characters."
-        },
-        "serial": {
-          "type": "string",
-          "description": "Exact match. A serial is looked up, not searched. Must not be greater than 255 characters."
-        },
-        "status": {
-          "type": "array",
-          "description": "A device lifecycle state.",
-          "items": {
-            "type": "string",
-            "enum": [
-              "active",
-              "provisioned",
-              "hidden",
-              "archived",
-              "replaced"
-            ]
-          }
-        },
-        "model": {
-          "type": "array",
-          "description": "A device model. Must not be greater than 255 characters.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "include": {
-          "type": "array",
-          "description": "Include telemetry and/or last_position. Comma-separate values. Omitted by default because both are cross-store reads.",
-          "items": {
-            "type": "string",
-            "enum": [
-              "telemetry",
-              "last_position"
-            ]
-          }
-        },
-        "sort": {
-          "type": "string",
-          "description": "Sort column, prefixed with - for descending.",
-          "enum": [
-            "name",
-            "-name",
-            "serial",
-            "-serial",
-            "status",
-            "-status",
-            "created_at",
-            "-created_at",
-            "updated_at",
-            "-updated_at"
-          ]
-        },
-        "per_page": {
-          "type": "integer",
-          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
-        },
-        "page": {
-          "type": "integer",
-          "description": "Page number, starting at 1. Must be at least 1."
-        }
-      },
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "get_device",
-    "title": "Show a device",
-    "description": "Show a device\n\nReturns one device with its status, sharing link and container type. `include=last_position` adds\nwhere it is now, and `include=telemetry` its battery, speed and whether it is moving. The device's page\nin the GPX app is https://app.gpx.co/trackers/{id}.",
-    "method": "GET",
-    "path": "/v1/devices/{deviceId}",
-    "readOnly": true,
-    "fields": {
-      "path": [
-        "deviceId"
-      ],
-      "query": [
-        "include"
-      ],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "deviceId": {
-          "type": "integer",
-          "description": "The device id, from `list_devices`."
-        },
-        "include": {
-          "type": "array",
-          "description": "Include telemetry and/or last_position. Comma-separate values. Omitted by default because both are cross-store reads.",
-          "items": {
-            "type": "string",
-            "enum": [
-              "telemetry",
-              "last_position"
-            ]
-          }
-        }
-      },
-      "required": [
-        "deviceId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "update_device",
-    "title": "Update a device",
-    "description": "Update a device\n\nChanges a device's name, note, asset value, sharing or container type. Only the fields sent change.",
-    "method": "PATCH",
-    "path": "/v1/devices/{deviceId}",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "deviceId"
-      ],
-      "query": [],
-      "body": [
-        "name",
-        "note",
-        "asset_value",
-        "tracker_sharing",
-        "container_type_id"
-      ]
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "deviceId": {
-          "type": "integer",
-          "description": "The device id, from `list_devices`."
-        },
-        "name": {
-          "type": "string",
-          "description": "The device name. Must not be greater than 255 characters."
-        },
-        "note": {
-          "type": "string",
-          "description": "Free-text note. Null clears it."
-        },
-        "asset_value": {
-          "type": "integer",
-          "description": "Value of what the device tracks, in whole dollars. Null clears it. Must be at least 0."
-        },
-        "tracker_sharing": {
-          "type": "string",
-          "description": "`public` makes the device viewable on its sharing link while the account allows sharing (`tracker_sharing_enabled`), `private` hides it, `inherit` follows the account default.",
-          "enum": [
-            "inherit",
-            "public",
-            "private"
-          ]
-        },
-        "container_type_id": {
-          "type": "integer",
-          "description": "A container type id from `list_container_types`. Null removes the type."
-        }
-      },
-      "required": [
-        "deviceId",
-        "name",
-        "tracker_sharing"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "list_device_positions",
-    "title": "List a device's positions",
-    "description": "List a device's positions\n\nReturns the positions a device recorded within a time window, 24 hours by default. Use it for where\na device has been; for where it is now, use `get_device` with `include=last_position`.",
-    "method": "GET",
-    "path": "/v1/devices/{deviceId}/positions",
-    "readOnly": true,
-    "fields": {
-      "path": [
-        "deviceId"
-      ],
-      "query": [
-        "location_after",
-        "location_before",
-        "sort",
-        "per_page",
-        "page"
-      ],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "deviceId": {
-          "type": "integer",
-          "description": "The device id, from `list_devices`."
-        },
-        "location_after": {
-          "type": "string",
-          "description": "Start of the window on the time the device recorded the fix. Defaults to 24 hours before location_before. Must be a valid date."
-        },
-        "location_before": {
-          "type": "string",
-          "description": "End of the window on the time the device recorded the fix. Defaults to now. Must be a valid date. Must be a date after or equal to <code>location_after</code>."
-        },
-        "sort": {
-          "type": "string",
-          "description": "Sort on location_at, prefixed with - for descending.",
-          "enum": [
-            "location_at",
-            "-location_at"
-          ]
-        },
-        "per_page": {
-          "type": "integer",
-          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
-        },
-        "page": {
-          "type": "integer",
-          "description": "Page number, starting at 1. Must be at least 1."
-        }
-      },
-      "required": [
-        "deviceId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "list_device_events",
-    "title": "List a device's events",
-    "description": "List a device's events\n\nReturns one device's events (geofence enters and exits, alarms, shipment events) within a time\nwindow: the `list_events` feed, scoped to one device.",
-    "method": "GET",
-    "path": "/v1/devices/{deviceId}/events",
-    "readOnly": true,
-    "fields": {
-      "path": [
-        "deviceId"
-      ],
       "query": [
         "event_after",
         "event_before",
         "sort",
         "per_page",
         "page",
+        "device_id",
         "geofence_id",
         "shipment_id",
         "event_type"
@@ -352,20 +99,25 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "deviceId": {
-          "type": "integer",
-          "description": "The device id, from `list_devices`."
-        },
         "event_after": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Start of the window on event_at. Defaults to 24 hours before event_before when both are omitted, or 30 days before event_before when only event_before is set. Must be a valid date."
         },
         "event_before": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "End of the window on event_at. Defaults to now when omitted, or 30 days after event_after when only event_after is set. Must be a valid date. Must be a date after or equal to <code>event_after</code>."
         },
         "sort": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Sort on event_at. Prefix with - for descending. Defaults to -event_at.",
           "enum": [
             "event_at",
@@ -373,19 +125,38 @@
           ]
         },
         "per_page": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
         },
         "page": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Page number, starting at 1. Must be at least 1."
         },
+        "device_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Restrict to one device. Must be at least 1."
+        },
         "geofence_id": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Restrict to events for one geofence. Must be at least 1."
         },
         "shipment_id": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Restrict to events for one shipment. Must be at least 1."
         },
         "event_type": {
@@ -396,9 +167,6 @@
           }
         }
       },
-      "required": [
-        "deviceId"
-      ],
       "additionalProperties": false
     }
   },
@@ -446,11 +214,17 @@
           }
         },
         "search": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Partial match on the geofence name. Must not be greater than 255 characters."
         },
         "sort": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Sort column, prefixed with - for descending.",
           "enum": [
             "name",
@@ -462,11 +236,17 @@
           ]
         },
         "per_page": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
         },
         "page": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Page number, starting at 1. Must be at least 1."
         }
       },
@@ -502,27 +282,45 @@
       "type": "object",
       "properties": {
         "address": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Street address, for display. Must not be greater than 1000 characters."
         },
         "alerting": {
-          "type": "boolean",
+          "type": [
+            "boolean",
+            "null"
+          ],
           "description": "Send enter and exit alerts for this geofence."
         },
         "latitude": {
-          "type": "number",
+          "type": [
+            "number",
+            "null"
+          ],
           "description": "Centre of a circular geofence. Send with `longitude` and `radius_meters`. Must be at least -90. Must not be greater than 90."
         },
         "longitude": {
-          "type": "number",
+          "type": [
+            "number",
+            "null"
+          ],
           "description": "Centre of a circular geofence. Send with `latitude` and `radius_meters`. Must be at least -180. Must not be greater than 180."
         },
         "radius_meters": {
-          "type": "number",
+          "type": [
+            "number",
+            "null"
+          ],
           "description": "Radius of a circular geofence, in metres. Must be at least 0."
         },
         "geojson": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "description": "A GeoJSON Polygon or MultiPolygon with closed rings, for a geofence that is not a circle. Takes the place of `latitude`, `longitude` and `radius_meters`.",
           "properties": {
             "type": {
@@ -532,23 +330,38 @@
           }
         },
         "min_assets": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "The fewest devices expected inside at once. Must be at least 0. Must not be greater than 500."
         },
         "max_assets": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "The most devices expected inside at once. Must be at least 0. Must not be greater than 500."
         },
         "allowable_dwell_seconds": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "How long a device is expected to stay inside, in seconds. A longer stay counts as dwelling too long. Must be at least 0. Must not be greater than 43200000."
         },
         "place_type": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "A place type slug, standard or one of the account's own, from `list_place_types`."
         },
         "ownership_type": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Whose place it is: the account's own, a customer's, a supplier's, a 3PL's, or public.",
           "enum": [
             "owned",
@@ -632,27 +445,45 @@
           "description": "The geofence id, from `list_geofences`."
         },
         "address": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Street address, for display. Must not be greater than 1000 characters."
         },
         "alerting": {
-          "type": "boolean",
+          "type": [
+            "boolean",
+            "null"
+          ],
           "description": "Send enter and exit alerts for this geofence."
         },
         "latitude": {
-          "type": "number",
+          "type": [
+            "number",
+            "null"
+          ],
           "description": "Centre of a circular geofence. Send with `longitude` and `radius_meters`. Must be at least -90. Must not be greater than 90."
         },
         "longitude": {
-          "type": "number",
+          "type": [
+            "number",
+            "null"
+          ],
           "description": "Centre of a circular geofence. Send with `latitude` and `radius_meters`. Must be at least -180. Must not be greater than 180."
         },
         "radius_meters": {
-          "type": "number",
+          "type": [
+            "number",
+            "null"
+          ],
           "description": "Radius of a circular geofence, in metres. Must be at least 0."
         },
         "geojson": {
-          "type": "object",
+          "type": [
+            "object",
+            "null"
+          ],
           "description": "A GeoJSON Polygon or MultiPolygon with closed rings, for a geofence that is not a circle. Takes the place of `latitude`, `longitude` and `radius_meters`.",
           "properties": {
             "type": {
@@ -662,23 +493,38 @@
           }
         },
         "min_assets": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "The fewest devices expected inside at once. Must be at least 0. Must not be greater than 500."
         },
         "max_assets": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "The most devices expected inside at once. Must be at least 0. Must not be greater than 500."
         },
         "allowable_dwell_seconds": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "How long a device is expected to stay inside, in seconds. A longer stay counts as dwelling too long. Must be at least 0. Must not be greater than 43200000."
         },
         "place_type": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "A place type slug, standard or one of the account's own, from `list_place_types`."
         },
         "ownership_type": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Whose place it is: the account's own, a customer's, a supplier's, a 3PL's, or public.",
           "enum": [
             "owned",
@@ -728,6 +574,1214 @@
     }
   },
   {
+    "name": "list_place_types",
+    "title": "List place types",
+    "description": "List place types\n\nThe standard types first, then the account's custom types, each group by name.",
+    "method": "GET",
+    "path": "/v1/place-types",
+    "readOnly": true,
+    "fields": {
+      "path": [],
+      "query": [
+        "per_page",
+        "page"
+      ],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "per_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page number, starting at 1. Must be at least 1."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_place_type",
+    "title": "Create a custom place type",
+    "description": "Create a custom place type\n\nAdds a place type of the account's own under a standard parent, so geofences can use its slug as\ntheir `place_type`.",
+    "method": "POST",
+    "path": "/v1/place-types",
+    "readOnly": false,
+    "fields": {
+      "path": [],
+      "query": [],
+      "body": [
+        "name",
+        "slug",
+        "parent"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique within the account, ignoring case, and never a standard type's name. Must not be greater than 255 characters."
+        },
+        "slug": {
+          "type": "string",
+          "description": "Defaults to the name in snake case. Lowercase words joined by underscores. Unique within the account and never a standard slug. Fixed once any geofence uses the type. Must match the regex /^[a-z0-9]+(_[a-z0-9]+)*$/. Must not be greater than 64 characters."
+        },
+        "parent": {
+          "type": "string",
+          "description": "Slug of the standard place type this one rolls up to. Must match an existing stored value."
+        }
+      },
+      "required": [
+        "name",
+        "slug",
+        "parent"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_place_type",
+    "title": "Show a place type",
+    "description": "Show a place type\n\nReturns one place type, standard or custom.",
+    "method": "GET",
+    "path": "/v1/place-types/{placeTypeSlug}",
+    "readOnly": true,
+    "fields": {
+      "path": [
+        "placeTypeSlug"
+      ],
+      "query": [],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "placeTypeSlug": {
+          "type": "string",
+          "description": "A place type slug, from `list_place_types`. Standard types can be read but not changed or deleted."
+        }
+      },
+      "required": [
+        "placeTypeSlug"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_place_type",
+    "title": "Update a custom place type",
+    "description": "Update a custom place type\n\nGeofences follow a rename and a new parent. Standard types cannot be changed.",
+    "method": "PATCH",
+    "path": "/v1/place-types/{placeTypeSlug}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "placeTypeSlug"
+      ],
+      "query": [],
+      "body": [
+        "name",
+        "slug",
+        "parent"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "placeTypeSlug": {
+          "type": "string",
+          "description": "A place type slug, from `list_place_types`. Standard types can be read but not changed or deleted."
+        },
+        "name": {
+          "type": "string",
+          "description": "Unique within the account, ignoring case, and never a standard type's name. Must not be greater than 255 characters."
+        },
+        "slug": {
+          "type": "string",
+          "description": "Lowercase words joined by underscores. Unique within the account and never a standard slug. Fixed once any geofence uses the type. Must match the regex /^[a-z0-9]+(_[a-z0-9]+)*$/. Must not be greater than 64 characters."
+        },
+        "parent": {
+          "type": "string",
+          "description": "Slug of the standard place type this one rolls up to. Must match an existing stored value."
+        }
+      },
+      "required": [
+        "placeTypeSlug"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delete_place_type",
+    "title": "Delete a custom place type",
+    "description": "Delete a custom place type\n\nGeofences using it move to its parent type. Standard types cannot be deleted.",
+    "method": "DELETE",
+    "path": "/v1/place-types/{placeTypeSlug}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "placeTypeSlug"
+      ],
+      "query": [],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "placeTypeSlug": {
+          "type": "string",
+          "description": "A place type slug, from `list_place_types`. Standard types can be read but not changed or deleted."
+        }
+      },
+      "required": [
+        "placeTypeSlug"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_devices",
+    "title": "List devices",
+    "description": "List devices\n\nLists the account's tracking devices, filterable by name, serial, status and model. Use it to find a\ndevice id; `include=last_position` adds where each device is now. Each device's page in the GPX app is\nhttps://app.gpx.co/trackers/{id}.",
+    "method": "GET",
+    "path": "/v1/devices",
+    "readOnly": true,
+    "fields": {
+      "path": [],
+      "query": [
+        "name",
+        "serial",
+        "status",
+        "model",
+        "include",
+        "sort",
+        "per_page",
+        "page"
+      ],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Partial match on the device name. Must not be greater than 255 characters."
+        },
+        "serial": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Exact match. A serial is looked up, not searched. Must not be greater than 255 characters."
+        },
+        "status": {
+          "type": "array",
+          "description": "A device lifecycle state.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "active",
+              "provisioned",
+              "hidden",
+              "archived",
+              "replaced"
+            ]
+          }
+        },
+        "model": {
+          "type": "array",
+          "description": "A device model. Must not be greater than 255 characters.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "include": {
+          "type": "array",
+          "description": "Include telemetry and/or last_position. Comma-separate values. Omitted by default because both are cross-store reads.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "telemetry",
+              "last_position"
+            ]
+          }
+        },
+        "sort": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sort column, prefixed with - for descending.",
+          "enum": [
+            "name",
+            "-name",
+            "serial",
+            "-serial",
+            "status",
+            "-status",
+            "created_at",
+            "-created_at",
+            "updated_at",
+            "-updated_at"
+          ]
+        },
+        "per_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page number, starting at 1. Must be at least 1."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_device",
+    "title": "Show a device",
+    "description": "Show a device\n\nReturns one device with its status, sharing link and container type. `include=last_position` adds\nwhere it is now, and `include=telemetry` its battery, speed and whether it is moving. The device's page\nin the GPX app is https://app.gpx.co/trackers/{id}.",
+    "method": "GET",
+    "path": "/v1/devices/{deviceId}",
+    "readOnly": true,
+    "fields": {
+      "path": [
+        "deviceId"
+      ],
+      "query": [
+        "include"
+      ],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "integer",
+          "description": "The device id, from `list_devices`."
+        },
+        "include": {
+          "type": "array",
+          "description": "Include telemetry and/or last_position. Comma-separate values. Omitted by default because both are cross-store reads.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "telemetry",
+              "last_position"
+            ]
+          }
+        }
+      },
+      "required": [
+        "deviceId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_device",
+    "title": "Update a device",
+    "description": "Update a device\n\nChanges a device's name, note, asset value, sharing or container type. Only the fields sent change.",
+    "method": "PATCH",
+    "path": "/v1/devices/{deviceId}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "deviceId"
+      ],
+      "query": [],
+      "body": [
+        "name",
+        "note",
+        "asset_value",
+        "tracker_sharing",
+        "container_type_id"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "integer",
+          "description": "The device id, from `list_devices`."
+        },
+        "name": {
+          "type": "string",
+          "description": "The device name. Must not be greater than 255 characters."
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Free-text note. Null clears it."
+        },
+        "asset_value": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Value of what the device tracks, in cents (USD). Null clears it. Must be at least 0."
+        },
+        "tracker_sharing": {
+          "type": "string",
+          "description": "`public` makes the device viewable on its sharing link while the account allows sharing (`tracker_sharing_enabled`), `private` hides it, `inherit` follows the account default.",
+          "enum": [
+            "inherit",
+            "public",
+            "private"
+          ]
+        },
+        "container_type_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "A container type id from `list_container_types`. Null removes the type."
+        }
+      },
+      "required": [
+        "deviceId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_device_positions",
+    "title": "List a device's positions",
+    "description": "List a device's positions\n\nReturns the positions a device recorded within a time window, 24 hours by default. Use it for where\na device has been; for where it is now, use `get_device` with `include=last_position`.",
+    "method": "GET",
+    "path": "/v1/devices/{deviceId}/positions",
+    "readOnly": true,
+    "fields": {
+      "path": [
+        "deviceId"
+      ],
+      "query": [
+        "location_after",
+        "location_before",
+        "sort",
+        "per_page",
+        "page"
+      ],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "integer",
+          "description": "The device id, from `list_devices`."
+        },
+        "location_after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Start of the window on the time the device recorded the fix. Defaults to 24 hours before location_before. Must be a valid date."
+        },
+        "location_before": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "End of the window on the time the device recorded the fix. Defaults to now. Must be a valid date. Must be a date after or equal to <code>location_after</code>."
+        },
+        "sort": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sort on location_at, prefixed with - for descending.",
+          "enum": [
+            "location_at",
+            "-location_at"
+          ]
+        },
+        "per_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page number, starting at 1. Must be at least 1."
+        }
+      },
+      "required": [
+        "deviceId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_device_events",
+    "title": "List a device's events",
+    "description": "List a device's events\n\nReturns one device's events (geofence enters and exits, alarms, shipment events) within a time\nwindow: the `list_events` feed, scoped to one device.",
+    "method": "GET",
+    "path": "/v1/devices/{deviceId}/events",
+    "readOnly": true,
+    "fields": {
+      "path": [
+        "deviceId"
+      ],
+      "query": [
+        "event_after",
+        "event_before",
+        "sort",
+        "per_page",
+        "page",
+        "geofence_id",
+        "shipment_id",
+        "event_type"
+      ],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "integer",
+          "description": "The device id, from `list_devices`."
+        },
+        "event_after": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Start of the window on event_at. Defaults to 24 hours before event_before when both are omitted, or 30 days before event_before when only event_before is set. Must be a valid date."
+        },
+        "event_before": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "End of the window on event_at. Defaults to now when omitted, or 30 days after event_after when only event_after is set. Must be a valid date. Must be a date after or equal to <code>event_after</code>."
+        },
+        "sort": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sort on event_at. Prefix with - for descending. Defaults to -event_at.",
+          "enum": [
+            "event_at",
+            "-event_at"
+          ]
+        },
+        "per_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page number, starting at 1. Must be at least 1."
+        },
+        "geofence_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Restrict to events for one geofence. Must be at least 1."
+        },
+        "shipment_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Restrict to events for one shipment. Must be at least 1."
+        },
+        "event_type": {
+          "type": "array",
+          "description": "Event type (e.g. geofence-exit, alarm-sos, shipment-late). Repeatable. Must not be greater than 128 characters.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "deviceId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_container_types",
+    "title": "List container types",
+    "description": "List container types\n\nLists the account's container types, the labels for the returnable containers its devices travel\nin. Only on accounts with returnable containers; elsewhere every container type call is a 404.",
+    "method": "GET",
+    "path": "/v1/container-types",
+    "readOnly": true,
+    "fields": {
+      "path": [],
+      "query": [
+        "sort",
+        "per_page",
+        "page"
+      ],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sort": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sort column, prefixed with - for descending. Defaults to name.",
+          "enum": [
+            "name",
+            "-name",
+            "created_at",
+            "-created_at",
+            "updated_at",
+            "-updated_at"
+          ]
+        },
+        "per_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page number, starting at 1. Must be at least 1."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_container_type",
+    "title": "Create a container type",
+    "description": "Create a container type\n\nNames are free text; a name that already exists creates a second type. The value is optional.",
+    "method": "POST",
+    "path": "/v1/container-types",
+    "readOnly": false,
+    "fields": {
+      "path": [],
+      "query": [],
+      "body": [
+        "name",
+        "value"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The container type name. Must not be greater than 255 characters."
+        },
+        "value": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The cost of one unit of this type in cents (USD). Whole dollars only, so a multiple of 100, from 0 to 99999900. Null when not set. Must be at least 0. Must not be greater than 99999900."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_container_type",
+    "title": "Show a container type",
+    "description": "Show a container type\n\nReturns one container type.",
+    "method": "GET",
+    "path": "/v1/container-types/{containerTypeId}",
+    "readOnly": true,
+    "fields": {
+      "path": [
+        "containerTypeId"
+      ],
+      "query": [],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "containerTypeId": {
+          "type": "integer",
+          "description": "The container type id, from `list_container_types`."
+        }
+      },
+      "required": [
+        "containerTypeId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_container_type",
+    "title": "Update a container type",
+    "description": "Update a container type\n\nDevices reference the type by id, so they carry a new name with them. A field left out is unchanged.",
+    "method": "PATCH",
+    "path": "/v1/container-types/{containerTypeId}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "containerTypeId"
+      ],
+      "query": [],
+      "body": [
+        "name",
+        "value"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "containerTypeId": {
+          "type": "integer",
+          "description": "The container type id, from `list_container_types`."
+        },
+        "name": {
+          "type": "string",
+          "description": "The container type name. Must not be greater than 255 characters."
+        },
+        "value": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The cost of one unit of this type in cents (USD). Whole dollars only, so a multiple of 100, from 0 to 99999900. Send null to clear it; leave it out to keep it. Must be at least 0. Must not be greater than 99999900."
+        }
+      },
+      "required": [
+        "containerTypeId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delete_container_type",
+    "title": "Delete a container type",
+    "description": "Delete a container type\n\nAllowed while in use: the devices carrying it are kept and lose their type.",
+    "method": "DELETE",
+    "path": "/v1/container-types/{containerTypeId}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "containerTypeId"
+      ],
+      "query": [],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "containerTypeId": {
+          "type": "integer",
+          "description": "The container type id, from `list_container_types`."
+        }
+      },
+      "required": [
+        "containerTypeId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_users",
+    "title": "List users",
+    "description": "List users\n\nEvery row carries the account-scoped permission structure. permissions.device_ids\nand permissions.group_ids are the explicit direct grants only, not the resolved\nfleet the user can see.",
+    "method": "GET",
+    "path": "/v1/users",
+    "readOnly": true,
+    "fields": {
+      "path": [],
+      "query": [
+        "sort",
+        "per_page",
+        "page"
+      ],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sort": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sort column, prefixed with - for descending.",
+          "enum": [
+            "role",
+            "-role",
+            "created_at",
+            "-created_at",
+            "updated_at",
+            "-updated_at"
+          ]
+        },
+        "per_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page number, starting at 1. Must be at least 1."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "invite_user",
+    "title": "Invite a user",
+    "description": "Invite a user\n\nCreates the account relation and emails the invitation. An email that already\nbelongs to a user on another account is attached to this one; an email that is\nalready a member here is a 409 — changing a teammate is PATCH /users/{id}.",
+    "method": "POST",
+    "path": "/v1/users/invite",
+    "readOnly": false,
+    "fields": {
+      "path": [],
+      "query": [],
+      "body": [
+        "email",
+        "permissions"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Where the invitation is sent. Must be a valid email address. Must not be greater than 255 characters."
+        },
+        "permissions": {
+          "type": "object",
+          "description": "What the new teammate can do and which devices they can see.",
+          "properties": {
+            "role": {
+              "type": "string",
+              "description": "The teammate's role on the account.",
+              "enum": [
+                "admin",
+                "manager",
+                "user",
+                "viewer"
+              ]
+            },
+            "full_device_access": {
+              "type": "boolean",
+              "description": "See every device on the account. Off, they see only the devices and groups granted below."
+            },
+            "device_ids": {
+              "type": "array",
+              "description": "Devices they can see, from `list_devices`.",
+              "items": {
+                "type": "integer"
+              }
+            },
+            "group_ids": {
+              "type": "array",
+              "description": "Device groups whose devices they can see, from `list_groups`.",
+              "items": {
+                "type": "integer"
+              }
+            }
+          },
+          "required": [
+            "role",
+            "full_device_access"
+          ]
+        }
+      },
+      "required": [
+        "email",
+        "permissions"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_user",
+    "title": "Show a user",
+    "description": "Show a user\n\nReturns one teammate with their role and their direct device and group grants.",
+    "method": "GET",
+    "path": "/v1/users/{userId}",
+    "readOnly": true,
+    "fields": {
+      "path": [
+        "userId"
+      ],
+      "query": [],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "integer",
+          "description": "The user id, from `list_users`."
+        }
+      },
+      "required": [
+        "userId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "remove_user",
+    "title": "Remove a user from the account",
+    "description": "Remove a user from the account\n\nDetaches the teammate and their grants. The user record itself survives — they may\nbelong to other accounts. Removing the account's only admin is a 409.",
+    "method": "DELETE",
+    "path": "/v1/users/{userId}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "userId"
+      ],
+      "query": [],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "integer",
+          "description": "The user id, from `list_users`."
+        }
+      },
+      "required": [
+        "userId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_groups",
+    "title": "List groups",
+    "description": "List groups\n\nLists the account's device groups. A group's devices are listed with `list_group_members`. Each group's\npage in the GPX app is https://app.gpx.co/groups/{id}.",
+    "method": "GET",
+    "path": "/v1/groups",
+    "readOnly": true,
+    "fields": {
+      "path": [],
+      "query": [
+        "sort",
+        "per_page",
+        "page"
+      ],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sort": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sort column, prefixed with - for descending.",
+          "enum": [
+            "name",
+            "-name",
+            "created_at",
+            "-created_at",
+            "updated_at",
+            "-updated_at"
+          ]
+        },
+        "per_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page number, starting at 1. Must be at least 1."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_group",
+    "title": "Create a group",
+    "description": "Create a group\n\nA group is created empty; members are added one at a time through\nPOST /groups/{id}/members.",
+    "method": "POST",
+    "path": "/v1/groups",
+    "readOnly": false,
+    "fields": {
+      "path": [],
+      "query": [],
+      "body": [
+        "name"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The group name. Must not be greater than 255 characters."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_group",
+    "title": "Show a group",
+    "description": "Show a group\n\nReturns one device group. Its devices are listed with `list_group_members`. The group's page in the GPX\napp is https://app.gpx.co/groups/{id}.",
+    "method": "GET",
+    "path": "/v1/groups/{groupId}",
+    "readOnly": true,
+    "fields": {
+      "path": [
+        "groupId"
+      ],
+      "query": [],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "integer",
+          "description": "The group id, from `list_groups`."
+        }
+      },
+      "required": [
+        "groupId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_group",
+    "title": "Update a group",
+    "description": "Update a group\n\nA member list in the body is a 422: membership is incremental.",
+    "method": "PATCH",
+    "path": "/v1/groups/{groupId}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "groupId"
+      ],
+      "query": [],
+      "body": [
+        "name"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "integer",
+          "description": "The group id, from `list_groups`."
+        },
+        "name": {
+          "type": "string",
+          "description": "The group name. Must not be greater than 255 characters."
+        }
+      },
+      "required": [
+        "groupId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delete_group",
+    "title": "Delete a group",
+    "description": "Delete a group\n\nThe devices in it are untouched — a group is a container, not an owner.",
+    "method": "DELETE",
+    "path": "/v1/groups/{groupId}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "groupId"
+      ],
+      "query": [],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "integer",
+          "description": "The group id, from `list_groups`."
+        }
+      },
+      "required": [
+        "groupId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_group_members",
+    "title": "List a group's members",
+    "description": "List a group's members\n\nPhase 1 groups are device-only, so every member carries type \"device\".",
+    "method": "GET",
+    "path": "/v1/groups/{groupId}/members",
+    "readOnly": true,
+    "fields": {
+      "path": [
+        "groupId"
+      ],
+      "query": [
+        "per_page",
+        "page"
+      ],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "integer",
+          "description": "The group id, from `list_groups`."
+        },
+        "per_page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Members per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Page number, starting at 1. Must be at least 1."
+        }
+      },
+      "required": [
+        "groupId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "add_group_member",
+    "title": "Add a member",
+    "description": "Add a member\n\nIncremental. Adding a device that is already a member is still a 200.",
+    "method": "POST",
+    "path": "/v1/groups/{groupId}/members",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "groupId"
+      ],
+      "query": [],
+      "body": [
+        "member_id"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "integer",
+          "description": "The group id, from `list_groups`."
+        },
+        "member_id": {
+          "type": "integer",
+          "description": "The device to add, from `list_devices`."
+        }
+      },
+      "required": [
+        "groupId",
+        "member_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "remove_group_member",
+    "title": "Remove a member",
+    "description": "Remove a member\n\nRemoving a device that was not a member is still a 204.",
+    "method": "DELETE",
+    "path": "/v1/groups/{groupId}/members/{memberId}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "groupId",
+        "memberId"
+      ],
+      "query": [],
+      "body": []
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "integer",
+          "description": "The group id, from `list_groups`."
+        },
+        "memberId": {
+          "type": "integer",
+          "description": "The id of a device in the group, from `list_group_members`."
+        }
+      },
+      "required": [
+        "groupId",
+        "memberId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "list_shipments",
     "title": "List shipments",
     "description": "List shipments\n\nLists the account's shipments, filterable by status, carrier, origin or destination geofence, and\npickup or delivery dates. Use `search` to find one by name. Each shipment's page in the GPX app is\nhttps://app.gpx.co/shipments/{id}.",
@@ -756,43 +1810,73 @@
       "type": "object",
       "properties": {
         "status": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Display status. Comma-separate for several."
         },
         "carrier": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Exact carrier name. Comma-separate for several."
         },
         "origin_geofence_id": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Only shipments departing this geofence."
         },
         "destination_geofence_id": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Only shipments arriving at this geofence."
         },
         "pickup_after": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Earliest pickup — actual once departed, otherwise scheduled. Must be a valid date."
         },
         "pickup_before": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Latest pickup — actual once departed, otherwise scheduled. Must be a valid date. Must be a date after or equal to <code>pickup_after</code>."
         },
         "delivery_after": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Earliest delivery — actual once delivered, otherwise scheduled. Must be a valid date."
         },
         "delivery_before": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Latest delivery — actual once delivered, otherwise scheduled. Must be a valid date. Must be a date after or equal to <code>delivery_after</code>."
         },
         "search": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Partial match on the shipment name or carrier. Must not be greater than 255 characters."
         },
         "sort": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Sort column, prefixed with - for descending.",
           "enum": [
             "name",
@@ -810,11 +1894,17 @@
           ]
         },
         "per_page": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
         },
         "page": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "Page number, starting at 1. Must be at least 1."
         }
       },
@@ -832,40 +1922,17 @@
       "path": [],
       "query": [],
       "body": [
+        "stops",
         "name",
         "carrier",
         "notes",
         "asset_value",
-        "device_ids",
-        "stops"
+        "device_ids"
       ]
     },
     "inputSchema": {
       "type": "object",
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "The shipment name, often the order or load number. Must not be greater than 255 characters."
-        },
-        "carrier": {
-          "type": "string",
-          "description": "The carrier moving the shipment. Must not be greater than 255 characters."
-        },
-        "notes": {
-          "type": "string",
-          "description": "Free-text notes."
-        },
-        "asset_value": {
-          "type": "integer",
-          "description": "Value of the goods, in whole dollars. Must be at least 0. Must not be greater than 4294967295."
-        },
-        "device_ids": {
-          "type": "array",
-          "description": "Devices that travel with the shipment, from `list_devices`. Requires `stops`.",
-          "items": {
-            "type": "integer"
-          }
-        },
         "stops": {
           "type": [
             "array",
@@ -934,6 +2001,38 @@
               }
             }
           }
+        },
+        "name": {
+          "type": "string",
+          "description": "The shipment name, often the order or load number. Must not be greater than 255 characters."
+        },
+        "carrier": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The carrier moving the shipment. Must not be greater than 255 characters."
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Free-text notes."
+        },
+        "asset_value": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Value of the goods, in cents (USD). Must be at least 0. Must not be greater than 4294967295."
+        },
+        "device_ids": {
+          "type": "array",
+          "description": "Devices that travel with the shipment, from `list_devices`. Requires `stops`.",
+          "items": {
+            "type": "integer"
+          }
         }
       },
       "required": [
@@ -1001,16 +2100,25 @@
           "description": "The shipment name, often the order or load number. Must not be greater than 255 characters."
         },
         "carrier": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "The carrier moving the shipment. Null clears it. Must not be greater than 255 characters."
         },
         "notes": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Free-text notes. Null clears them."
         },
         "asset_value": {
-          "type": "integer",
-          "description": "Value of the goods, in whole dollars. Null clears it. Must be at least 0. Must not be greater than 4294967295."
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Value of the goods, in cents (USD). Null clears it. Must be at least 0. Must not be greater than 4294967295."
         }
       },
       "required": [
@@ -1216,7 +2324,11 @@
                     "type": "number",
                     "description": "Longitude."
                   }
-                }
+                },
+                "required": [
+                  "lat",
+                  "lng"
+                ]
               },
               "radius": {
                 "type": "integer",
@@ -1294,7 +2406,11 @@
                     "type": "number",
                     "description": "Longitude."
                   }
-                }
+                },
+                "required": [
+                  "lat",
+                  "lng"
+                ]
               },
               "radius": {
                 "type": "integer",
@@ -1583,843 +2699,6 @@
       "required": [
         "shipmentId",
         "routeId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "list_users",
-    "title": "List users",
-    "description": "List users\n\nEvery row carries the account-scoped permission structure. permissions.device_ids\nand permissions.group_ids are the explicit direct grants only, not the resolved\nfleet the user can see.",
-    "method": "GET",
-    "path": "/v1/users",
-    "readOnly": true,
-    "fields": {
-      "path": [],
-      "query": [
-        "sort",
-        "per_page",
-        "page"
-      ],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "sort": {
-          "type": "string",
-          "description": "Sort column, prefixed with - for descending.",
-          "enum": [
-            "role",
-            "-role",
-            "created_at",
-            "-created_at",
-            "updated_at",
-            "-updated_at"
-          ]
-        },
-        "per_page": {
-          "type": "integer",
-          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
-        },
-        "page": {
-          "type": "integer",
-          "description": "Page number, starting at 1. Must be at least 1."
-        }
-      },
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "invite_user",
-    "title": "Invite a user",
-    "description": "Invite a user\n\nCreates the account relation and emails the invitation. An email that already\nbelongs to a user on another account is attached to this one; an email that is\nalready a member here is a 409 — changing a teammate is PATCH /users/{id}.",
-    "method": "POST",
-    "path": "/v1/users/invite",
-    "readOnly": false,
-    "fields": {
-      "path": [],
-      "query": [],
-      "body": [
-        "email",
-        "permissions"
-      ]
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "email": {
-          "type": "string",
-          "description": "Where the invitation is sent. Must be a valid email address. Must not be greater than 255 characters."
-        },
-        "permissions": {
-          "type": "object",
-          "description": "What the new teammate can do and which devices they can see.",
-          "properties": {
-            "role": {
-              "type": "string",
-              "description": "The teammate's role on the account.",
-              "enum": [
-                "admin",
-                "manager",
-                "user",
-                "viewer"
-              ]
-            },
-            "full_device_access": {
-              "type": "boolean",
-              "description": "See every device on the account. Off, they see only the devices and groups granted below."
-            },
-            "device_ids": {
-              "type": "array",
-              "description": "Devices they can see, from `list_devices`.",
-              "items": {
-                "type": "integer"
-              }
-            },
-            "group_ids": {
-              "type": "array",
-              "description": "Device groups whose devices they can see, from `list_groups`.",
-              "items": {
-                "type": "integer"
-              }
-            }
-          }
-        }
-      },
-      "required": [
-        "email",
-        "permissions"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "get_user",
-    "title": "Show a user",
-    "description": "Show a user\n\nReturns one teammate with their role and their direct device and group grants.",
-    "method": "GET",
-    "path": "/v1/users/{userId}",
-    "readOnly": true,
-    "fields": {
-      "path": [
-        "userId"
-      ],
-      "query": [],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "userId": {
-          "type": "integer",
-          "description": "The user id, from `list_users`."
-        }
-      },
-      "required": [
-        "userId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "remove_user",
-    "title": "Remove a user from the account",
-    "description": "Remove a user from the account\n\nDetaches the teammate and their grants. The user record itself survives — they may\nbelong to other accounts. Removing the account's only admin is a 409.",
-    "method": "DELETE",
-    "path": "/v1/users/{userId}",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "userId"
-      ],
-      "query": [],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "userId": {
-          "type": "integer",
-          "description": "The user id, from `list_users`."
-        }
-      },
-      "required": [
-        "userId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "list_container_types",
-    "title": "List container types",
-    "description": "List container types\n\nLists the account's container types, the labels for the returnable containers its devices travel\nin. Only on accounts with returnable containers; elsewhere every container type call is a 404.",
-    "method": "GET",
-    "path": "/v1/container-types",
-    "readOnly": true,
-    "fields": {
-      "path": [],
-      "query": [
-        "sort",
-        "per_page",
-        "page"
-      ],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "sort": {
-          "type": "string",
-          "description": "Sort column, prefixed with - for descending. Defaults to name.",
-          "enum": [
-            "name",
-            "-name",
-            "created_at",
-            "-created_at",
-            "updated_at",
-            "-updated_at"
-          ]
-        },
-        "per_page": {
-          "type": "integer",
-          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
-        },
-        "page": {
-          "type": "integer",
-          "description": "Page number, starting at 1. Must be at least 1."
-        }
-      },
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "create_container_type",
-    "title": "Create a container type",
-    "description": "Create a container type\n\nNames are free text; a name that already exists creates a second type.",
-    "method": "POST",
-    "path": "/v1/container-types",
-    "readOnly": false,
-    "fields": {
-      "path": [],
-      "query": [],
-      "body": [
-        "name"
-      ]
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "The container type name. Must not be greater than 255 characters."
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "get_container_type",
-    "title": "Show a container type",
-    "description": "Show a container type\n\nReturns one container type.",
-    "method": "GET",
-    "path": "/v1/container-types/{containerTypeId}",
-    "readOnly": true,
-    "fields": {
-      "path": [
-        "containerTypeId"
-      ],
-      "query": [],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "containerTypeId": {
-          "type": "integer",
-          "description": "The container type id, from `list_container_types`."
-        }
-      },
-      "required": [
-        "containerTypeId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "update_container_type",
-    "title": "Rename a container type",
-    "description": "Rename a container type\n\nDevices reference the type by id, so they carry the new name with them.",
-    "method": "PATCH",
-    "path": "/v1/container-types/{containerTypeId}",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "containerTypeId"
-      ],
-      "query": [],
-      "body": [
-        "name"
-      ]
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "containerTypeId": {
-          "type": "integer",
-          "description": "The container type id, from `list_container_types`."
-        },
-        "name": {
-          "type": "string",
-          "description": "The container type name. Must not be greater than 255 characters."
-        }
-      },
-      "required": [
-        "containerTypeId",
-        "name"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "delete_container_type",
-    "title": "Delete a container type",
-    "description": "Delete a container type\n\nAllowed while in use: the devices carrying it are kept and lose their type.",
-    "method": "DELETE",
-    "path": "/v1/container-types/{containerTypeId}",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "containerTypeId"
-      ],
-      "query": [],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "containerTypeId": {
-          "type": "integer",
-          "description": "The container type id, from `list_container_types`."
-        }
-      },
-      "required": [
-        "containerTypeId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "list_events",
-    "title": "List account events",
-    "description": "List account events\n\nReturns the account's event feed across every device (geofence enters and exits, alarms, shipment\nevents) within a time window, 24 hours by default. Filter by device, geofence, shipment or event\ntype; a geofence's enter and exit history is this feed filtered by `geofence_id`.",
-    "method": "GET",
-    "path": "/v1/events",
-    "readOnly": true,
-    "fields": {
-      "path": [],
-      "query": [
-        "event_after",
-        "event_before",
-        "sort",
-        "per_page",
-        "page",
-        "device_id",
-        "geofence_id",
-        "shipment_id",
-        "event_type"
-      ],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "event_after": {
-          "type": "string",
-          "description": "Start of the window on event_at. Defaults to 24 hours before event_before when both are omitted, or 30 days before event_before when only event_before is set. Must be a valid date."
-        },
-        "event_before": {
-          "type": "string",
-          "description": "End of the window on event_at. Defaults to now when omitted, or 30 days after event_after when only event_after is set. Must be a valid date. Must be a date after or equal to <code>event_after</code>."
-        },
-        "sort": {
-          "type": "string",
-          "description": "Sort on event_at. Prefix with - for descending. Defaults to -event_at.",
-          "enum": [
-            "event_at",
-            "-event_at"
-          ]
-        },
-        "per_page": {
-          "type": "integer",
-          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
-        },
-        "page": {
-          "type": "integer",
-          "description": "Page number, starting at 1. Must be at least 1."
-        },
-        "device_id": {
-          "type": "integer",
-          "description": "Restrict to one device. Must be at least 1."
-        },
-        "geofence_id": {
-          "type": "integer",
-          "description": "Restrict to events for one geofence. Must be at least 1."
-        },
-        "shipment_id": {
-          "type": "integer",
-          "description": "Restrict to events for one shipment. Must be at least 1."
-        },
-        "event_type": {
-          "type": "array",
-          "description": "Event type (e.g. geofence-exit, alarm-sos, shipment-late). Repeatable. Must not be greater than 128 characters.",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "list_groups",
-    "title": "List groups",
-    "description": "List groups\n\nLists the account's device groups. A group's devices are listed with `list_group_members`. Each group's\npage in the GPX app is https://app.gpx.co/groups/{id}.",
-    "method": "GET",
-    "path": "/v1/groups",
-    "readOnly": true,
-    "fields": {
-      "path": [],
-      "query": [
-        "sort",
-        "per_page",
-        "page"
-      ],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "sort": {
-          "type": "string",
-          "description": "Sort column, prefixed with - for descending.",
-          "enum": [
-            "name",
-            "-name",
-            "created_at",
-            "-created_at",
-            "updated_at",
-            "-updated_at"
-          ]
-        },
-        "per_page": {
-          "type": "integer",
-          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
-        },
-        "page": {
-          "type": "integer",
-          "description": "Page number, starting at 1. Must be at least 1."
-        }
-      },
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "create_group",
-    "title": "Create a group",
-    "description": "Create a group\n\nA group is created empty; members are added one at a time through\nPOST /groups/{id}/members.",
-    "method": "POST",
-    "path": "/v1/groups",
-    "readOnly": false,
-    "fields": {
-      "path": [],
-      "query": [],
-      "body": [
-        "name"
-      ]
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "The group name. Must not be greater than 255 characters."
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "get_group",
-    "title": "Show a group",
-    "description": "Show a group\n\nReturns one device group. Its devices are listed with `list_group_members`. The group's page in the GPX\napp is https://app.gpx.co/groups/{id}.",
-    "method": "GET",
-    "path": "/v1/groups/{groupId}",
-    "readOnly": true,
-    "fields": {
-      "path": [
-        "groupId"
-      ],
-      "query": [],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "groupId": {
-          "type": "integer",
-          "description": "The group id, from `list_groups`."
-        }
-      },
-      "required": [
-        "groupId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "update_group",
-    "title": "Update a group",
-    "description": "Update a group\n\nA member list in the body is a 422: membership is incremental.",
-    "method": "PATCH",
-    "path": "/v1/groups/{groupId}",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "groupId"
-      ],
-      "query": [],
-      "body": [
-        "name"
-      ]
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "groupId": {
-          "type": "integer",
-          "description": "The group id, from `list_groups`."
-        },
-        "name": {
-          "type": "string",
-          "description": "The group name. Must not be greater than 255 characters."
-        }
-      },
-      "required": [
-        "groupId",
-        "name"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "delete_group",
-    "title": "Delete a group",
-    "description": "Delete a group\n\nThe devices in it are untouched — a group is a container, not an owner.",
-    "method": "DELETE",
-    "path": "/v1/groups/{groupId}",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "groupId"
-      ],
-      "query": [],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "groupId": {
-          "type": "integer",
-          "description": "The group id, from `list_groups`."
-        }
-      },
-      "required": [
-        "groupId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "list_group_members",
-    "title": "List a group's members",
-    "description": "List a group's members\n\nPhase 1 groups are device-only, so every member carries type \"device\".",
-    "method": "GET",
-    "path": "/v1/groups/{groupId}/members",
-    "readOnly": true,
-    "fields": {
-      "path": [
-        "groupId"
-      ],
-      "query": [
-        "per_page",
-        "page"
-      ],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "groupId": {
-          "type": "integer",
-          "description": "The group id, from `list_groups`."
-        },
-        "per_page": {
-          "type": "integer",
-          "description": "Members per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
-        },
-        "page": {
-          "type": "integer",
-          "description": "Page number, starting at 1. Must be at least 1."
-        }
-      },
-      "required": [
-        "groupId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "add_group_member",
-    "title": "Add a member",
-    "description": "Add a member\n\nIncremental. Adding a device that is already a member is still a 200.",
-    "method": "POST",
-    "path": "/v1/groups/{groupId}/members",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "groupId"
-      ],
-      "query": [],
-      "body": [
-        "member_id"
-      ]
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "groupId": {
-          "type": "integer",
-          "description": "The group id, from `list_groups`."
-        },
-        "member_id": {
-          "type": "integer",
-          "description": "The device to add, from `list_devices`."
-        }
-      },
-      "required": [
-        "groupId",
-        "member_id"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "remove_group_member",
-    "title": "Remove a member",
-    "description": "Remove a member\n\nRemoving a device that was not a member is still a 204.",
-    "method": "DELETE",
-    "path": "/v1/groups/{groupId}/members/{memberId}",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "groupId",
-        "memberId"
-      ],
-      "query": [],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "groupId": {
-          "type": "integer",
-          "description": "The group id, from `list_groups`."
-        },
-        "memberId": {
-          "type": "integer",
-          "description": "The id of a device in the group, from `list_group_members`."
-        }
-      },
-      "required": [
-        "groupId",
-        "memberId"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "list_place_types",
-    "title": "List place types",
-    "description": "List place types\n\nThe standard types first, then the account's custom types, each group by name.",
-    "method": "GET",
-    "path": "/v1/place-types",
-    "readOnly": true,
-    "fields": {
-      "path": [],
-      "query": [
-        "per_page",
-        "page"
-      ],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "per_page": {
-          "type": "integer",
-          "description": "Results per page. Defaults to 50, capped at 100. Must be at least 1. Must not be greater than 100."
-        },
-        "page": {
-          "type": "integer",
-          "description": "Page number, starting at 1. Must be at least 1."
-        }
-      },
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "create_place_type",
-    "title": "Create a custom place type",
-    "description": "Create a custom place type\n\nAdds a place type of the account's own under a standard parent, so geofences can use its slug as\ntheir `place_type`.",
-    "method": "POST",
-    "path": "/v1/place-types",
-    "readOnly": false,
-    "fields": {
-      "path": [],
-      "query": [],
-      "body": [
-        "name",
-        "slug",
-        "parent"
-      ]
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "Unique within the account, ignoring case, and never a standard type's name. Must not be greater than 255 characters."
-        },
-        "slug": {
-          "type": "string",
-          "description": "Defaults to the name in snake case. Lowercase words joined by underscores. Unique within the account and never a standard slug. Fixed once any geofence uses the type. Must match the regex /^[a-z0-9]+(_[a-z0-9]+)*$/. Must not be greater than 64 characters."
-        },
-        "parent": {
-          "type": "string",
-          "description": "Slug of the standard place type this one rolls up to."
-        }
-      },
-      "required": [
-        "name",
-        "slug",
-        "parent"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "get_place_type",
-    "title": "Show a place type",
-    "description": "Show a place type\n\nReturns one place type, standard or custom.",
-    "method": "GET",
-    "path": "/v1/place-types/{placeTypeSlug}",
-    "readOnly": true,
-    "fields": {
-      "path": [
-        "placeTypeSlug"
-      ],
-      "query": [],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "placeTypeSlug": {
-          "type": "string",
-          "description": "A place type slug, from `list_place_types`. Standard types can be read but not changed or deleted."
-        }
-      },
-      "required": [
-        "placeTypeSlug"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "update_place_type",
-    "title": "Update a custom place type",
-    "description": "Update a custom place type\n\nGeofences follow a rename and a new parent. Standard types cannot be changed.",
-    "method": "PATCH",
-    "path": "/v1/place-types/{placeTypeSlug}",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "placeTypeSlug"
-      ],
-      "query": [],
-      "body": [
-        "name",
-        "slug",
-        "parent"
-      ]
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "placeTypeSlug": {
-          "type": "string",
-          "description": "A place type slug, from `list_place_types`. Standard types can be read but not changed or deleted."
-        },
-        "name": {
-          "type": "string",
-          "description": "Unique within the account, ignoring case, and never a standard type's name. Must not be greater than 255 characters."
-        },
-        "slug": {
-          "type": "string",
-          "description": "Lowercase words joined by underscores. Unique within the account and never a standard slug. Fixed once any geofence uses the type. Must match the regex /^[a-z0-9]+(_[a-z0-9]+)*$/. Must not be greater than 64 characters."
-        },
-        "parent": {
-          "type": "string",
-          "description": "Slug of the standard place type this one rolls up to."
-        }
-      },
-      "required": [
-        "placeTypeSlug"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "delete_place_type",
-    "title": "Delete a custom place type",
-    "description": "Delete a custom place type\n\nGeofences using it move to its parent type. Standard types cannot be deleted.",
-    "method": "DELETE",
-    "path": "/v1/place-types/{placeTypeSlug}",
-    "readOnly": false,
-    "fields": {
-      "path": [
-        "placeTypeSlug"
-      ],
-      "query": [],
-      "body": []
-    },
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "placeTypeSlug": {
-          "type": "string",
-          "description": "A place type slug, from `list_place_types`. Standard types can be read but not changed or deleted."
-        }
-      },
-      "required": [
-        "placeTypeSlug"
       ],
       "additionalProperties": false
     }
