@@ -1938,7 +1938,7 @@
             "array",
             "null"
           ],
-          "description": "The itinerary, in order: at least two stops, the first the origin and the last the destination. Requires `device_ids`. Leave out both to create an empty draft.",
+          "description": "The itinerary, in order: at least two stops, the first the origin and the last the destination. Requires `device_ids`. Leave out both to create an empty draft. Planned times must run forward along the itinerary: a stop's arrival no later than its departure, its departure no later than the next stop's arrival.",
           "items": {
             "type": "object",
             "required": [
@@ -1998,6 +1998,22 @@
                 "minimum": 50,
                 "maximum": 10000,
                 "description": "Required for a `circle` stop. Radius around `center`, in metres."
+              },
+              "planned_departure_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "Planned departure, ISO 8601. On the origin it is the shipment's planned pickup."
+              },
+              "planned_arrival_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "Planned arrival, ISO 8601. On the destination it is the shipment's planned delivery."
               }
             }
           }
@@ -2292,7 +2308,7 @@
         },
         "stops": {
           "type": "array",
-          "description": "The itinerary, at least two stops. These fields use the upstream spelling (`type`, `center.lat`, `radius`), not the one stop reads return.",
+          "description": "The itinerary, at least two stops. Planned times must run forward along it: a stop's arrival no later than its departure, its departure no later than the next stop's arrival. These fields use the upstream spelling (`type`, `center.lat`, `radius`), not the one stop reads return.",
           "items": {
             "type": "object",
             "properties": {
@@ -2333,6 +2349,14 @@
               "radius": {
                 "type": "integer",
                 "description": "Required for a `circle` stop. Radius around `center`, in metres."
+              },
+              "planned_departure_at": {
+                "type": "string",
+                "description": "Planned departure, ISO 8601. On the origin it is the shipment's planned pickup."
+              },
+              "planned_arrival_at": {
+                "type": "string",
+                "description": "Planned arrival, ISO 8601. On the destination it is the shipment's planned delivery."
               }
             },
             "required": [
@@ -2374,7 +2398,7 @@
         },
         "stops": {
           "type": "array",
-          "description": "The itinerary, at least two stops. These fields use the upstream spelling (`type`, `center.lat`, `radius`), not the one stop reads return.",
+          "description": "The itinerary, at least two stops. Planned times must run forward along it: a stop's arrival no later than its departure, its departure no later than the next stop's arrival. These fields use the upstream spelling (`type`, `center.lat`, `radius`), not the one stop reads return.",
           "items": {
             "type": "object",
             "properties": {
@@ -2416,6 +2440,14 @@
                 "type": "integer",
                 "description": "Required for a `circle` stop. Radius around `center`, in metres."
               },
+              "planned_departure_at": {
+                "type": "string",
+                "description": "Planned departure, ISO 8601. On the origin it is the shipment's planned pickup. A stop sent without it has none."
+              },
+              "planned_arrival_at": {
+                "type": "string",
+                "description": "Planned arrival, ISO 8601. On the destination it is the shipment's planned delivery. A stop sent without it has none."
+              },
               "id": {
                 "type": "integer",
                 "description": "Keep an existing stop, by its id from `list_shipment_stops`. Leave it out to add a new stop."
@@ -2431,6 +2463,51 @@
       "required": [
         "shipmentId",
         "stops"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_shipment_stop",
+    "title": "Update a stop's planned times",
+    "description": "Update a stop's planned times\n\nSets a stop's planned departure and arrival; a time sent as null is cleared and one left out is\nkept. The origin's departure is the shipment's planned pickup and the destination's arrival its\nplanned delivery. The times must stay in order with the stops before and after it. A stop cannot\nbe moved here; change the itinerary with `replace_shipment_stops`.",
+    "method": "PATCH",
+    "path": "/v1/shipments/{shipmentId}/stops/{stopId}",
+    "readOnly": false,
+    "fields": {
+      "path": [
+        "shipmentId",
+        "stopId"
+      ],
+      "query": [],
+      "body": [
+        "planned_departure_at",
+        "planned_arrival_at"
+      ]
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "shipmentId": {
+          "type": "integer",
+          "description": "The shipment id, from `list_shipments`."
+        },
+        "stopId": {
+          "type": "integer",
+          "description": "The stop id, from `list_shipment_stops`."
+        },
+        "planned_departure_at": {
+          "type": "string",
+          "description": "Planned departure, ISO 8601."
+        },
+        "planned_arrival_at": {
+          "type": "string",
+          "description": "Planned arrival, ISO 8601."
+        }
+      },
+      "required": [
+        "shipmentId",
+        "stopId"
       ],
       "additionalProperties": false
     }
