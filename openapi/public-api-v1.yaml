@@ -103,6 +103,18 @@ components:
           nullable: true
           description: 'Required for a `circle` stop. Radius around `center`, in metres.'
           example: 250
+        planned_departure_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: "Planned departure, ISO 8601. On the origin it is the shipment's planned pickup."
+          example: '2026-12-14T08:00:00Z'
+        planned_arrival_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: "Planned arrival, ISO 8601. On the destination it is the shipment's planned delivery."
+          example: '2026-12-16T17:00:00Z'
     Account:
       type: object
       required:
@@ -787,6 +799,8 @@ components:
         - name
         - center
         - radius_meters
+        - planned_arrival_at
+        - planned_departure_at
         - geojson
       properties:
         id:
@@ -831,6 +845,14 @@ components:
           type: integer
           nullable: true
           description: 'Radius around `center`, in metres.'
+        planned_arrival_at:
+          type: string
+          nullable: true
+          description: "Planned arrival at the stop. On the destination it is the shipment's planned delivery."
+        planned_departure_at:
+          type: string
+          nullable: true
+          description: "Planned departure from the stop. On the origin it is the shipment's planned pickup."
         geojson:
           type: object
           additionalProperties: true
@@ -4072,7 +4094,7 @@ paths:
                 stops:
                   type: array
                   nullable: true
-                  description: 'The itinerary, in order: at least two stops, the first the origin and the last the destination. Requires `device_ids`. Leave out both to create an empty draft.'
+                  description: "The itinerary, in order: at least two stops, the first the origin and the last the destination. Requires `device_ids`. Leave out both to create an empty draft. Planned times must run forward along the itinerary: a stop's arrival no later than its departure, its departure no later than the next stop's arrival."
                   items:
                     $ref: '#/components/schemas/ShipmentStopInput'
                 name:
@@ -4588,7 +4610,7 @@ paths:
               properties:
                 stops:
                   type: array
-                  description: 'The itinerary, at least two stops. These fields use the upstream spelling (`type`, `center.lat`, `radius`), not the one stop reads return.'
+                  description: "The itinerary, at least two stops. Planned times must run forward along it: a stop's arrival no later than its departure, its departure no later than the next stop's arrival. These fields use the upstream spelling (`type`, `center.lat`, `radius`), not the one stop reads return."
                   example:
                     -
                       sequence: 0
@@ -4643,6 +4665,14 @@ paths:
                         type: integer
                         description: 'Required for a `circle` stop. Radius around `center`, in metres.'
                         example: 250
+                      planned_departure_at:
+                        type: string
+                        description: "Planned departure, ISO 8601. On the origin it is the shipment's planned pickup."
+                        example: '2026-12-14T08:00:00Z'
+                      planned_arrival_at:
+                        type: string
+                        description: "Planned arrival, ISO 8601. On the destination it is the shipment's planned delivery."
+                        example: '2026-12-16T17:00:00Z'
                     required:
                       - sequence
                       - type
@@ -4714,7 +4744,7 @@ paths:
               properties:
                 stops:
                   type: array
-                  description: 'The itinerary, at least two stops. These fields use the upstream spelling (`type`, `center.lat`, `radius`), not the one stop reads return.'
+                  description: "The itinerary, at least two stops. Planned times must run forward along it: a stop's arrival no later than its departure, its departure no later than the next stop's arrival. These fields use the upstream spelling (`type`, `center.lat`, `radius`), not the one stop reads return."
                   example:
                     -
                       sequence: 0
@@ -4769,6 +4799,14 @@ paths:
                         type: integer
                         description: 'Required for a `circle` stop. Radius around `center`, in metres.'
                         example: 250
+                      planned_departure_at:
+                        type: string
+                        description: "Planned departure, ISO 8601. On the origin it is the shipment's planned pickup. A stop sent without it has none."
+                        example: '2026-12-14T08:00:00Z'
+                      planned_arrival_at:
+                        type: string
+                        description: "Planned arrival, ISO 8601. On the destination it is the shipment's planned delivery. A stop sent without it has none."
+                        example: '2026-12-16T17:00:00Z'
                       id:
                         type: integer
                         description: 'Keep an existing stop, by its id from `list_shipment_stops`. Leave it out to add a new stop.'
@@ -4779,6 +4817,87 @@ paths:
               required:
                 - stops
   '/v1/shipments/{shipmentId}/stops/{stopId}':
+    patch:
+      operationId: update_shipment_stop
+      responses:
+        200:
+          description: 'Successful response.'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ShipmentStop'
+        401:
+          description: 'The request could not be processed.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicApiError'
+        404:
+          description: 'The request could not be processed.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicApiError'
+        422:
+          description: 'The request could not be processed.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicApiError'
+        429:
+          description: 'The request could not be processed.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicApiError'
+        502:
+          description: 'The request could not be processed.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicApiError'
+      summary: "Update a stop's planned times"
+      description: "Sets a stop's planned departure and arrival; a time sent as null is cleared and one left out is\nkept. The origin's departure is the shipment's planned pickup and the destination's arrival its\nplanned delivery. The times must stay in order with the stops before and after it. A stop cannot\nbe moved here; change the itinerary with `replace_shipment_stops`."
+      parameters: []
+      tags:
+        - Shipments
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                planned_departure_at:
+                  type: string
+                  description: 'Planned departure, ISO 8601.'
+                  example: '2026-12-14T08:00:00Z'
+                planned_arrival_at:
+                  type: string
+                  description: 'Planned arrival, ISO 8601.'
+                  example: '2026-12-16T17:00:00Z'
+    parameters:
+      -
+        in: path
+        name: shipmentId
+        description: 'The shipment id, from `list_shipments`.'
+        example: 30744
+        required: true
+        schema:
+          type: integer
+      -
+        in: path
+        name: stopId
+        description: 'The stop id, from `list_shipment_stops`.'
+        example: 81
+        required: true
+        schema:
+          type: integer
     delete:
       operationId: delete_shipment_stop
       responses:
@@ -4819,23 +4938,6 @@ paths:
       parameters: []
       tags:
         - Shipments
-    parameters:
-      -
-        in: path
-        name: shipmentId
-        description: 'The shipment id, from `list_shipments`.'
-        example: 30744
-        required: true
-        schema:
-          type: integer
-      -
-        in: path
-        name: stopId
-        description: 'The stop id, from `list_shipment_stops`.'
-        example: 81
-        required: true
-        schema:
-          type: integer
   '/v1/shipments/{shipmentId}/routes':
     get:
       operationId: list_shipment_routes
