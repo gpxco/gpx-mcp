@@ -453,6 +453,8 @@ components:
         - device_id
         - geofence_id
         - shipment_id
+        - latitude
+        - longitude
       properties:
         event_type:
           type: string
@@ -478,6 +480,16 @@ components:
           type: integer
           nullable: true
           description: 'The shipment involved, from `list_shipments`. Null when no shipment is.'
+        latitude:
+          type: number
+          nullable: true
+          description: 'Latitude of the fix that triggered the event, in decimal degrees. Null when the event was recorded without a fix, for example `device-missing` and `device-reported`, which come from the tracker going quiet rather than from a position.'
+          format: double
+        longitude:
+          type: number
+          nullable: true
+          description: 'Longitude of the fix that triggered the event, in decimal degrees. Null whenever `latitude` is.'
+          format: double
     Geofence:
       type: object
       required:
@@ -1043,7 +1055,7 @@ paths:
                   example: 'Acme Logistics'
                 settings:
                   type: object
-                  description: 'Settings to change, keyed by code. Writable codes: learned_routes_available, tracker_sharing_enabled, tracker_sharing_default, shareable_link_logo_mode, shareable_link_logo_file_id, auto_archive_devices_on_shipment_completion, default_stop_radius_origin, default_stop_radius_destination, default_stop_radius_waypoint, default_route_corridor_buffer, default_geofence_alert_on_enter_exit, default_geofence_max_dwell_days, default_geofence_max_assets, default_geofence_min_assets. Any other code is a 422.'
+                  description: 'Settings to change, keyed by code. Writable codes: learned_routes_available, tracker_sharing_enabled, tracker_sharing_default, shareable_link_logo_mode, shareable_link_logo_file_id, auto_archive_devices_on_shipment_completion, default_stop_radius_origin, default_stop_radius_destination, default_stop_radius_waypoint, default_route_corridor_buffer, default_geofence_alert_on_enter_exit, default_geofence_max_dwell_days, default_geofence_max_assets, default_geofence_min_assets, tracker_idle_after_hours, tracker_quiet_after_days, tracker_low_battery_percent. Any other code is a 422.'
                   example:
                     tracker_sharing_default: private
                   properties:
